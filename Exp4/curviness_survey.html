@@ -1,0 +1,1133 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Word–Concept Survey</title>
+
+  <!-- jsPsych 8: same libraries and general appearance as the original survey. -->
+  <script src="https://unpkg.com/jspsych@8.2.2"></script>
+  <script src="https://unpkg.com/@jspsych/plugin-html-button-response@2.1.0"></script>
+  <script src="https://unpkg.com/@jspsych/plugin-survey-text@2.1.0"></script>
+  <script src="https://unpkg.com/@jspsych/plugin-survey-multi-choice@2.1.0"></script>
+  <link rel="stylesheet" href="https://unpkg.com/jspsych@8.2.2/css/jspsych.css">
+
+  <style>
+    :root {
+      --ink: #243147; --muted: #64748b; --accent: #365f9c;
+      --line: #d9e1ec; --background: #f5f7fa;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--background); color: var(--ink); font-family: system-ui, -apple-system, Arial, sans-serif; }
+    .jspsych-display-element { font-size: 18px; }
+    .jspsych-content {
+      width: min(960px, calc(100% - 32px)); max-width: 960px !important;
+      padding: 44px 50px; background: white; border: 1px solid var(--line);
+      border-radius: 18px; box-shadow: 0 8px 28px #25364b0d;
+    }
+    h1 { font-size: 32px; line-height: 1.25; }
+    h2 { font-size: 27px; }
+    p { line-height: 1.65; }
+    .welcome-description { font-size: 18px; }
+    .general-instructions { font-size: 20px; }
+    .section-prompt { font-size: 23px; line-height: 1.45; }
+    .section-explanation { font-size: 19px; line-height: 1.65; }
+    .note { font-size: 16px; color: var(--muted); }
+    .question { font-size: 28px; font-weight: 650; line-height: 1.4; margin: 15px 0 24px; }
+
+    .concept-block {
+      display: inline-block; min-width: 250px; max-width: 100%;
+      margin: 3px auto 10px; padding: 14px 24px 15px;
+      background: #eaf1fb; border: 1.5px solid #bdd0ec; border-radius: 15px;
+    }
+    .concept-label {
+      color: #416a9f; font-size: 14px; font-weight: 650;
+      letter-spacing: .085em; text-transform: uppercase;
+    }
+    .concept-name { color: #284f8c; font-size: 39px; font-weight: 750; line-height: 1.2; margin: 5px 0 0; }
+    .word-label { color: var(--muted); font-size: 15px; margin-top: 15px; }
+    .word-name { font-size: 32px; font-weight: 700; margin: 4px 0 13px; }
+    .rating-prompt { font-size: 18px; line-height: 1.5; margin: 10px 0 22px; }
+    .small-rule { width: 170px; height: 1px; background: var(--line); margin: 8px auto; }
+    .jspsych-btn {
+      padding: 13px 28px; border: none; border-radius: 9px; background: var(--accent);
+      color: white; font-size: 17px; cursor: pointer;
+    }
+    .jspsych-btn:disabled { opacity: .4; cursor: not-allowed; }
+    .progress-caption { text-align: left; font-size: 15px; color: var(--muted); margin: 0 0 7px; }
+    .progress-track { height: 9px; margin: 0 0 25px; border-radius: 12px; background: #e8edf4; overflow: hidden; }
+    .progress-fill { height: 100%; background: var(--accent); }
+    .rating { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 12px; margin: 25px 0 14px; }
+    .rating input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+    .rating label {
+      display: flex; align-items: center; justify-content: center;
+      min-height: 86px; border: 2px solid var(--line); border-radius: 13px;
+      background: white; font-size: 26px; font-weight: 650; cursor: pointer;
+      transition: background .15s, border-color .15s;
+    }
+    .rating label:hover { border-color: #94b1d8; background: #f5f9ff; }
+    .rating input:checked + label { background: #e7f0ff; border-color: var(--accent); color: #244d8d; box-shadow: inset 0 0 0 1px var(--accent); }
+    .rating input:focus-visible + label { outline: 3px solid #94b7ec; outline-offset: 2px; }
+    .scale-labels { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; color: #315f9f; font-size: 16px; font-weight: 600; }
+    .scale-labels span:first-child { text-align: left; }
+    .scale-labels span:nth-child(2) { text-align: center; }
+    .scale-labels span:last-child { text-align: right; }
+    .actions { display: flex; justify-content: flex-end; margin-top: 28px; }
+
+    .example-context { margin: 10px auto 22px; font-size: 18px; color: var(--muted); }
+    .example-context strong { color: #284f8c; font-size: 23px; }
+    .example-list { display: grid; gap: 12px; max-width: 760px; margin: 0 auto 15px; }
+    .example-row {
+      display: grid; grid-template-columns: minmax(115px, 1fr) minmax(160px, 1.1fr) minmax(0, 2.15fr);
+      gap: 16px; align-items: center; text-align: left;
+      background: #f9fbfe; border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px;
+    }
+    .example-header {
+      display: grid; grid-template-columns: minmax(115px, 1fr) minmax(160px, 1.1fr) minmax(0, 2.15fr);
+      gap: 16px; padding: 0 20px; text-align: left;
+      color: var(--muted); font-size: 15px; font-weight: 700;
+    }
+    .example-word { font-size: 22px; font-weight: 700; }
+    .example-direction { font-size: 17px; font-weight: 700; color: #315f9f; }
+    .example-description { font-size: 16px; line-height: 1.45; color: #42546c; }
+    .example-note { font-size: 16px; color: var(--muted); margin-top: 16px; }
+    /* familiarity MCQ + its conditional text entry in one screen */
+    body.familiarity-compact .jspsych-content {
+      padding: 20px 34px 22px;
+    }
+    .familiarity-wrap { max-width: 730px; margin: 0 auto; text-align: left; }
+    .familiarity-question { font-size: 20px; font-weight: 600; line-height: 1.35; margin: 0 0 12px; }
+    .familiarity-options { border: none; padding: 0; margin: 0 0 8px; }
+    .familiarity-option { display: flex; align-items: center; gap: 11px; padding: 6px 9px; border-radius: 8px; cursor: pointer; font-size: 18px; line-height: 1.35; }
+    .familiarity-option:hover { background: #f4f8fd; }
+    .familiarity-option input { flex: 0 0 auto; margin: 0; width: 18px; height: 18px; accent-color: var(--accent); }
+    .familiarity-followup { margin: 14px 0 8px; }
+    .familiarity-followup[hidden] { display: none !important; }
+    .familiarity-followup label { display: block; font-size: 18px; font-weight: 600; line-height: 1.35; margin: 0 0 8px; }
+    .familiarity-followup textarea { width: 100%; min-height: 85px; padding: 10px 12px; border-radius: 10px; border: 1.5px solid #b9c5d5; font-size: 17px; font-family: inherit; resize: vertical; }
+    .familiarity-wrap .actions { margin-top: 12px; }
+    .countries-wrap { max-width: 750px; margin: 0 auto; text-align: left; }
+    .countries-wrap .large-survey-prompt { text-align: center; }
+    .countries-columns, .country-row {
+      display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) 38px;
+      column-gap: 12px; align-items: center;
+    }
+    .countries-columns { font-size: 16px; color: var(--muted); font-weight: 650; padding: 0 0 8px; }
+    .country-row { margin-bottom: 12px; }
+    .country-row input { width: 100%; min-width: 0; padding: 13px 15px; border: 1.5px solid #b9c5d5;
+      border-radius: 9px; font: inherit; font-size: 19px; }
+    .countries-add { padding: 11px 18px; font-size: 16px; margin-top: 6px; }
+    .country-remove { border: 0; background: transparent; font-size: 29px; color: var(--muted); cursor: pointer; }
+    .country-remove[hidden], #country-error[hidden] { display: none !important; }
+    #country-error { color: #b00020; }
+    .feedback { margin: 15px auto; padding: 19px 22px; max-width: 680px; border-radius: 12px; line-height: 1.6; font-size: 19px; }
+    .feedback.correct { background: #edf7f0; border: 1px solid #b4dcc0; }
+    .feedback.incorrect { background: #fff6ea; border: 1px solid #edd6b2; }
+    .large-survey-prompt { font-size: 23px !important; font-weight: 600; line-height: 1.45; }
+    .jspsych-survey-text-question, .jspsych-survey-multi-choice-question { margin: 22px 0; text-align: center; }
+    .jspsych-survey-text-question p, .jspsych-survey-multi-choice-question p,
+    .jspsych-survey-text-preamble, .jspsych-survey-text-preamble p,
+    .large-survey-prompt { font-size: 23px !important; line-height: 1.45; }
+    .jspsych-survey-text-question p, .jspsych-survey-multi-choice-question p { font-weight: 600; }
+    .jspsych-survey-text-question input, .jspsych-survey-text-question textarea,
+    .jspsych-survey-multi-choice-question label { font-size: 23px !important; }
+    .jspsych-survey-text-question textarea, .jspsych-survey-text-question input {
+      width: 100%; max-width: 100%; padding: 13px 15px;
+      border: 1.5px solid #b9c5d5; border-radius: 9px; font: inherit;
+    }
+    .jspsych-survey-multi-choice-question ul { display: inline-block; text-align: left; }
+    .jspsych-survey-multi-choice-question label { line-height: 2.1; }
+    .required-mark { color: #b00020; font-weight: 700; }
+    @media (max-width: 650px) {
+      .jspsych-content { padding: 26px 18px; }
+      h1 { font-size: 26px; }
+      .question { font-size: 22px; }
+      .concept-block { min-width: 0; width: min(100%, 270px); padding: 12px 18px; }
+      .concept-name { font-size: 32px; }
+      .word-name { font-size: 29px; }
+      .rating { gap: 5px; }
+      .rating label { min-height: 65px; font-size: 20px; }
+      .scale-labels { font-size: 13px; }
+      .example-row { grid-template-columns: 1fr auto; gap: 7px 12px; padding: 13px 14px; }
+      .example-header { grid-template-columns: 1fr auto; gap: 7px 12px; padding: 0 14px; }
+      .example-header span:last-child { grid-column: 1 / -1; }
+      .example-word { font-size: 20px; }
+      .example-direction { font-size: 15px; text-align: right; }
+      .example-description { grid-column: 1 / -1; font-size: 15px; }
+      body.familiarity-compact .jspsych-content { padding: 16px 18px 18px; }
+      .familiarity-option { font-size: 16px; padding: 5px 6px; }
+      .familiarity-question { font-size: 18px; }
+      .familiarity-followup label { font-size: 16px; }
+      .familiarity-followup textarea { min-height: 75px; font-size: 16px; }
+      .countries-columns, .country-row { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) 26px; gap: 6px; }
+      .country-row input { font-size: 15px; padding: 10px 7px; }
+      .countries-columns { font-size: 13px; }
+    }
+  </style>
+</head>
+<body></body>
+<script>
+'use strict';
+
+// 1. CONFIGURATION & WORD BANKS
+const CONFIG = {
+  mainCurvyCount: 50,
+  mainClearCount: 16,           // 8 clear association checks per block
+  mainRejectionCount: 4,       // 2 instructed checks per block
+  mainAmbiguousCount: 8,          // non-aesthetic ambiguous pairs
+  mainAestheticCount: 22,         // 11 words for each of 2 selected aesthetic concepts
+  blockCount: 2,                 
+  blockSize: 50,
+  miniBlockSize: 10,             
+  filename: 'curviness_survey_data.csv',
+  fastRtThresholdMs: 1500,      
+  maxFastWarnings: 8,            
+  maxPracticeConcepts: 5
+};
+
+// 50 words related to the concept Curvy
+const CURVY_WORDS = [
+  'Smooth', 'Pointy', 'Round', 'Angular', 'Rectangular', 'Squared',
+  'Soft', 'Sharp', 'Wavy', 'Zigzag-shaped', 'Jagged', 'Continuous',
+  'Deep', 'Shallow', 'Steep', 'Gentle', 'Narrow bend', 'Wide bends',
+  'Many bends', 'Few bends', 'Bumpy', 'Flat', 'Regular', 'Irregular',
+  'Symmetric', 'Asymmetric', 'Complex', 'Simple', 'Big bends',
+  'Small bends', 'Big', 'Small',
+  'Sweet', 'Sour', 'Lively', 'Bitter', 'Sad', 'Happy', 'Calm', 'Angry',
+  'Pretty', 'Ugly', 'Comfortable', 'Uncomfortable', 'Interesting',
+  'Creative', 'Boring', 'Confusing', 'Stressful', 'Scary'
+];
+
+// Wet appears only as an example screen. 
+// max 5 concepts can be tested in practice. each concept actually practiced is excluded from both clear and non-aesthetic ambiguous main-task pools
+const WORD_POOL = {
+  'Noisy': {
+    positive: ['Concert', 'Construction', 'Siren'],
+    negative: ['Library', 'Snowfall', 'Sleeping baby'],
+    ambiguous: ['Rain', 'Conversation', 'Restaurant']
+  },
+  'Healthy': {
+    positive: ['Nutritious', 'Vegetables', 'Water'],
+    negative: ['Poisonous', 'Pollution', 'Sugary drinks'],
+    ambiguous: ['Organic', 'Homemade', 'Expensive']
+  },
+  'Brightness': {
+    positive: ['Illumination', 'Sun', 'Lightning'],
+    negative: ['Blackout', 'Black', 'Dim'],
+    ambiguous: ['Colorful', 'Empty', 'Moon']
+  },
+  'Summer': {
+    positive: ['Ice cream', 'Hot', 'Beach'],
+    negative: ['Snowstorm', 'Cold', 'Winter coat'],
+    ambiguous: ['Rain', 'Wind', 'Vacation']
+  },
+  'Speed': {
+    positive: ['Racecar', 'Cheetah', 'Rocket'],
+    negative: ['Snail', 'Traffic jam', 'Tortoise'],
+    ambiguous: ['Bicycle', 'River', 'Elevator']
+  },
+  'Warmth': {
+    positive: ['Fireplace', 'Hot soup', 'Radiator'],
+    negative: ['Ice cube', 'Freezer', 'Ice bath'],
+    ambiguous: ['Water', 'Sand', 'Room']
+  },
+  'Softness': {
+    positive: ['Pillow', 'Cotton', 'Feather'],
+    negative: ['Brick', 'Steel', 'Rock'],
+    ambiguous: ['Bread', 'Leather', 'Snow']
+  },
+  'Movement': {
+    positive: ['Running', 'Dancing', 'Sprinting'],
+    negative: ['Statue', 'Parked car', 'Sleeping'],
+    ambiguous: ['Elevator', 'Tree', 'Water']
+  }
+};
+
+// Every participant receives a randomly selected positive and negative aesthetic concept.
+// Each word appears twice, once with each selected concept, in different main blocks.
+const AESTHETIC_WORDS = [
+  'Nature', 'City', 'Chaos', 'Ordered', 'Colorful', 'Regular',
+  'Irregular', 'Symmetric', 'Asymmetric', 'Complex', 'Simple'
+];
+
+const SCALE_LABELS = {
+  'Curvy': ['Less curvy', 'No effect', 'More curvy'],
+  'Noisy': ['Less noisy', 'No effect', 'More noisy'],
+  'Healthy': ['Less healthy', 'No effect', 'Healthier'],
+  'Brightness': ['Less bright', 'No effect', 'Brighter'],
+  'Summer': ['Less summery', 'No effect', 'More summery'],
+  'Speed': ['Slower', 'No effect', 'Faster'],
+  'Warmth': ['Less warm', 'No effect', 'Warmer'],
+  'Softness': ['Less soft', 'No effect', 'Softer'],
+  'Movement': ['Less movement', 'No effect', 'More movement'],
+  'Beautiful': ['Less beautiful', 'No effect', 'More beautiful'],
+  'Dangerous': ['Less dangerous', 'No effect', 'More dangerous'],
+  'Unpleasant': ['Less unpleasant', 'No effect', 'More unpleasant'],
+  'Safe': ['Less safe', 'No effect', 'Safer'],
+  'Attention Check': ['Less', 'No effect', 'More']
+};
+
+function shuffle(items) { return jsPsych.randomization.shuffle([...items]); }
+function sample(items, count) { return shuffle(items).slice(0, count); }
+function escapeHtml(value) {
+  return String(value).replace(/[&<>"']/g, char => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[char]));
+}
+function allPoolItems(category) {
+  return Object.entries(WORD_POOL).flatMap(([concept, groups]) => {
+    const labels = category === 'clear' ? ['positive', 'negative'] : ['ambiguous'];
+    return labels.flatMap(label => groups[label].map(word => ({
+      concept, word, trial_category: category,
+      expected_direction: label === 'positive' ? 1 : label === 'negative' ? -1 : null,
+      pair_id: `${concept}::${word}`
+    })));
+  });
+}
+
+if (CURVY_WORDS.length !== CONFIG.mainCurvyCount || new Set(CURVY_WORDS.map(w => w.toLowerCase())).size !== CONFIG.mainCurvyCount) {
+  throw new Error('Curviness word count or uniqueness mismatch');
+}
+if (AESTHETIC_WORDS.length * 2 !== CONFIG.mainAestheticCount) throw new Error('Aesthetic word count mismatch');
+for (const [concept, groups] of Object.entries(WORD_POOL)) {
+  for (const group of ['positive', 'negative', 'ambiguous']) {
+    if (groups[group].length !== 3) throw new Error(`${concept} does not have 3 ${group} words`);
+  }
+}
+
+// 2. PARTICIPANT INFORMATION AND DATA EXPORT
+const params = new URLSearchParams(window.location.search);
+const prolific_pid = params.get('PROLIFIC_PID') || params.get('prolific_pid') || '';
+const study_id = params.get('STUDY_ID') || '';
+const session_id = params.get('SESSION_ID') || '';
+const participant_id = (window.crypto && window.crypto.randomUUID)
+  ? window.crypto.randomUUID()
+  : `${Date.now()}-${Math.floor(Math.random() * 1e8)}`;
+
+const jsPsych = initJsPsych({
+  on_finish: () => {
+    // Downloads a CSV to the current browser
+    jsPsych.data.get().localSave('csv', CONFIG.filename);
+  }
+});
+jsPsych.data.addProperties({
+  participant_id, prolific_pid, study_id, session_id,
+  experiment: 'curviness_survey', version: '3.5.1-asterisk-fix',
+  started_at: new Date().toISOString()
+});
+
+const timeline = [];
+const shownPracticePairs = new Set();
+const shownPracticeConcepts = new Set();
+const practiceErrorsByBlock = Array(CONFIG.maxPracticeConcepts).fill(0);
+const completedPracticeBlocks = new Set();
+let mainSequenceInfo = null;
+let fastWarningCount = 0;
+let rejectionAttentionFailures = 0;
+
+// 3. TRIAL PRESENTATION HELPERS
+function instructionPage(html, kind = 'instructions') {
+  return {
+    type: jsPsychHtmlButtonResponse,
+    stimulus: html,
+    choices: ['Continue'],
+    data: { trial_kind: kind }
+  };
+}
+function progressMarkup(current, total, label) {
+  const percentage = Math.round(100 * (current - 1) / total);
+  const caption = label ? `<div class="progress-caption">${escapeHtml(label)} ${current} of ${total}</div>` : '';
+  return `${caption}
+    <div class="progress-track" role="progressbar" aria-valuenow="${current - 1}"
+         aria-valuemin="0" aria-valuemax="${total}">
+      <div class="progress-fill" style="width:${percentage}%"></div>
+    </div>`;
+}
+function ratingTrial(item, position, total, section, practiceBlock = null) {
+  const isPractice = section === 'practice';
+  const isRejectionCheck = item.trial_category === 'rejection_attention';
+  const labels = SCALE_LABELS[item.concept];
+  if (!labels) throw new Error(`No scale labels for ${item.concept}`);
+  const id = `${section}_${practiceBlock || 0}_${position}`;
+  const options = [-3, -2, -1, 0, 1, 2, 3].map(value => {
+    const display = value > 0 ? `+${value}` : String(value);
+    return `<div><input type="radio" name="rating" id="${id}_${value}" value="${value}">
+      <label for="${id}_${value}">${display}</label></div>`;
+  }).join('');
+  return {
+    type: jsPsychHtmlButtonResponse,
+    stimulus: `
+      ${isPractice
+        ? progressMarkup(position, total, `Practice ${practiceBlock} — trial`)
+        : progressMarkup(((position - 1) % CONFIG.blockSize) + 1, CONFIG.blockSize)}
+      <div class="concept-block">
+        <div class="concept-label">${isRejectionCheck ? '&nbsp;' : 'Concept'}</div>
+        <div class="concept-name">${escapeHtml(item.concept)}</div>
+      </div>
+      <div class="word-label">${isRejectionCheck ? '&nbsp;' : 'Word'}</div>
+      <div class="word-name">${escapeHtml(item.word)}</div>
+      <div class="rating-prompt">How does this word contribute to your impression of the concept?</div>
+      <div class="rating" role="radiogroup" aria-label="Contribution rating">${options}</div>
+      <div class="scale-labels"><span>${escapeHtml(labels[0])}</span>
+        <span>${escapeHtml(labels[1])}</span><span>${escapeHtml(labels[2])}</span></div>
+      <div class="actions"><button type="button" class="jspsych-btn" id="next-rating" disabled>Next</button></div>`,
+    choices: [],
+    response_ends_trial: false,
+    data: {
+      trial_kind: isPractice ? 'practice_rating' : 'main_rating',
+      section, practice_block: practiceBlock,
+      concept: item.concept, word: item.word, pair_id: item.pair_id || '',
+      trial_category: item.trial_category,
+      expected_direction: item.expected_direction,
+      expected_rating: isRejectionCheck ? item.expected_rating : null,
+      item_position: position,
+      main_block: isPractice ? null : Math.ceil(position / CONFIG.blockSize),
+      scale_min: -3, scale_max: 3
+    },
+    on_load: () => {
+      const startTime = performance.now();
+      const nextButton = document.getElementById('next-rating');
+      document.querySelectorAll('input[name="rating"]').forEach(radio => {
+        radio.addEventListener('change', () => { nextButton.disabled = false; });
+      });
+      nextButton.addEventListener('click', () => {
+        const chosen = document.querySelector('input[name="rating"]:checked');
+        if (chosen) {
+          jsPsych.finishTrial({ response: Number(chosen.value),
+            rating_rt_ms: Math.round(performance.now() - startTime) });
+        }
+      });
+    },
+    on_finish: data => {
+      data.rating = Number(data.response);
+      data.rt = data.rating_rt_ms; // RT 
+      data.too_fast = data.rating_rt_ms < CONFIG.fastRtThresholdMs;
+      if (isPractice) {
+        data.practice_correct = Math.sign(data.rating) === item.expected_direction;
+        if (!data.practice_correct) practiceErrorsByBlock[practiceBlock - 1]++;
+        shownPracticePairs.add(item.pair_id);
+        shownPracticeConcepts.add(item.concept);
+      } else if (item.trial_category === 'clear') {
+        data.attention_correct = Math.sign(data.rating) === item.expected_direction;
+      } else if (isRejectionCheck) {
+        data.rejection_attention_correct = data.rating === item.expected_rating;
+        data.rejection_attention_failed = !data.rejection_attention_correct;
+        if (data.rejection_attention_failed) rejectionAttentionFailures++;
+        data.rejection_attention_failures_so_far = rejectionAttentionFailures;
+      }
+    }
+  };
+}
+function feedbackTrial(item, practiceBlock, isLastInBlock = false) {
+  return {
+    type: jsPsychHtmlButtonResponse,
+    stimulus: () => {
+      const mostRecent = jsPsych.data.get().filter({ trial_kind: 'practice_rating' }).last(1).values()[0];
+      const correct = Boolean(mostRecent && mostRecent.practice_correct);
+      const quickReminder = mostRecent && mostRecent.too_fast
+        ? '<p class="note" style="margin-bottom:0">That response was very quick. Please take a moment to consider each word before answering.</p>'
+        : '';
+      const direction = item.expected_direction === 1 ? 'positive' : 'negative';
+      const suggestedLabel = SCALE_LABELS[item.concept][item.expected_direction === 1 ? 2 : 0].toLowerCase();
+      return `
+        <h2>${correct ? 'Correct!' : 'Not quite.'}</h2>
+        <div class="feedback ${correct ? 'correct' : 'incorrect'}">
+          For the concept <strong>${escapeHtml(item.concept)}</strong>, the word
+          <strong>${escapeHtml(item.word)}</strong> generally suggests something
+          <strong>${escapeHtml(suggestedLabel)}</strong>, so a <strong>${direction}</strong> number is appropriate.
+          ${quickReminder}
+        </div>`;
+    },
+    choices: ['Continue'],
+    data: {
+      trial_kind: 'practice_feedback',
+      practice_block: practiceBlock,
+      concept: item.concept, word: item.word,
+      expected_direction: item.expected_direction,
+      pair_id: item.pair_id
+    },
+    on_finish: () => {
+      // a practice block is marked completed after the participant views the feedback for the fifth trial
+      if (isLastInBlock) completedPracticeBlocks.add(practiceBlock);
+    }
+  };
+}
+// RT feedback in main trials. no second rating needed after a warning  
+function fastResponseWarningStep() {
+  return {
+    timeline: [{
+      type: jsPsychHtmlButtonResponse,
+      stimulus: `<h2>Please take your time</h2>
+        <p class="section-explanation">That response was very quick. Please take a moment to consider how each word contributes to the concept before answering.</p>`,
+      choices: ['Continue'],
+      data: { trial_kind: 'fast_response_feedback', rt_threshold_ms: CONFIG.fastRtThresholdMs },
+      on_start: () => { fastWarningCount++; }
+    }],
+    conditional_function: () => {
+      const last = jsPsych.data.get().filter({ trial_kind: 'main_rating' }).last(1).values()[0];
+      return Boolean(last && last.trial_category !== 'rejection_attention' &&
+        last.too_fast && fastWarningCount < CONFIG.maxFastWarnings);
+      // return Boolean(last && last.too_fast);
+    }
+  };
+}
+
+function textQuestion(name, prompt, required = true, rows = 4) {
+  timeline.push({
+    type: jsPsychSurveyText,
+    questions: [{
+      prompt: required ? `${prompt}<span class="required-mark" aria-label="required">*</span>` : prompt,
+      name, required, rows, columns: 60
+    }],
+    button_label: 'Next',
+    data: { trial_kind: 'open_text', question_id: name },
+    on_finish: data => { data.answer = data.response[name]; }
+  });
+}
+function multipleChoice(name, prompt, options) {
+  timeline.push({
+    type: jsPsychSurveyMultiChoice,
+    questions: [{ prompt, name, options, required: true }],
+    button_label: 'Next',
+    data: { trial_kind: 'multiple_choice', question_id: name },
+    on_finish: data => { data.answer = data.response[name]; }
+  });
+}
+
+// 4. CONSTRAINED RANDOMIZATION: 100 TRIALS / TWO BLOCKS
+// ====================================================================
+// Divide the 100 main trials into two blocks of 50 and ten 10-trial mini-blocks.
+// Each mini-block: 5 Curvy, 2 attention checks (ordinary clear or instructed),
+// and 3 other trials (aesthetic and ordinary ambiguous). Each 50-trial block has:
+// 25 Curvy, 8 clear, 2 instructed rejection checks, 11 aesthetic, 4 ambiguous.
+// The two instructed checks are in different mini-blocks to spread them out.
+// Non-Curvy trial categories are separated where possible, with no three
+// consecutive Curvy or three consecutive non-Curvy trials.
+
+function isNonCurvy(type) { return type !== 'curvy'; }
+
+function isGoodOrder(types) {
+  for (let i = 1; i < types.length; i++) {
+    if (isNonCurvy(types[i]) && types[i] === types[i - 1]) return false;
+    if (i >= 2) {
+      const a = types[i - 2], b = types[i - 1], c = types[i];
+      if ((isNonCurvy(a) && isNonCurvy(b) && isNonCurvy(c)) ||
+          (!isNonCurvy(a) && !isNonCurvy(b) && !isNonCurvy(c))) return false;
+    }
+  }
+  return true;
+}
+
+function randomMiniBlock(types, previousTail) {
+  for (let attempt = 0; attempt < 2500; attempt++) {
+    const candidate = shuffle(types);
+    if (isGoodOrder([...previousTail, ...candidate])) return candidate;
+  }
+  throw new Error('Could not randomize a balanced mini-block');
+}
+
+// Select a new item from the least-used eligible concept. When possible, don't select the same concept twice in the same mini-block.
+function pickBalancedItem(pool, usedIds, conceptCounts, avoidConcepts = []) {
+  let available = pool.filter(item => !usedIds.has(item.pair_id) &&
+    !avoidConcepts.includes(item.concept));
+  if (!available.length) available = pool.filter(item => !usedIds.has(item.pair_id));
+  if (!available.length) throw new Error('Insufficient eligible word pairs');
+  const lowestCount = Math.min(...available.map(item => conceptCounts[item.concept] || 0));
+  const chosen = sample(available.filter(item => (conceptCounts[item.concept] || 0) === lowestCount), 1)[0];
+  usedIds.add(chosen.pair_id);
+  conceptCounts[chosen.concept] = (conceptCounts[chosen.concept] || 0) + 1;
+  return chosen;
+}
+
+function makeAestheticPools() {
+  // One positive and one negative concept are selected once per participant
+  const positiveConcept = sample(['Beautiful', 'Safe'], 1)[0];
+  const negativeConcept = sample(['Dangerous', 'Unpleasant'], 1)[0];
+  const selected = shuffle(AESTHETIC_WORDS);
+  const positiveCountFirst = Math.random() < 0.5 ? 5 : 6;
+  const positiveInFirst = new Set(selected.slice(0, positiveCountFirst));
+  const blocks = [[], []];
+  for (const word of selected) {
+    const firstConcept = positiveInFirst.has(word) ? positiveConcept : negativeConcept;
+    const secondConcept = firstConcept === positiveConcept ? negativeConcept : positiveConcept;
+    [firstConcept, secondConcept].forEach((concept, blockIndex) => {
+      blocks[blockIndex].push({
+        concept, word, pair_id: `${concept}::${word}`,
+        trial_category: 'aesthetic_ambiguous', expected_direction: null
+      });
+    });
+  }
+  return {
+    positiveConcept, negativeConcept,
+    blocks: blocks.map(items => ({
+      positive: shuffle(items.filter(item => item.concept === positiveConcept)),
+      negative: shuffle(items.filter(item => item.concept === negativeConcept))
+    }))
+  };
+}
+
+function makeRejectionAttentionItem(blockIndex, miniIndex) {
+  const expectedRating = Math.floor(Math.random() * 7) - 3; // independently drawn −3 to +3, including 0
+  const displayedRating = expectedRating > 0 ? `+${expectedRating}` :
+    expectedRating < 0 ? `−${Math.abs(expectedRating)}` : '0';
+  return {
+    concept: 'Attention Check',
+    word: `Click ${displayedRating}`,
+    pair_id: `Attention Check::block${blockIndex + 1}_mini${miniIndex + 1}`,
+    trial_category: 'rejection_attention',
+    expected_direction: null,
+    expected_rating: expectedRating
+  };
+}
+
+function validateMainItems(items, excludedConcepts, aestheticSelection) {
+  if (items.length !== 100) throw new Error('Main task must have exactly 100 trials');
+  const count = category => items.filter(x => x.trial_category === category).length;
+  if (count('curvy') !== 50 || count('clear') !== 16 ||
+      count('rejection_attention') !== 4 || count('ambiguous') !== 8 ||
+      count('aesthetic_ambiguous') !== 22) {
+    throw new Error('Incorrect main-task category totals');
+  }
+  if (new Set(items.map(x => x.pair_id)).size !== items.length) {
+    throw new Error('Repeated concept-word pair in main task');
+  }
+  if (items.some(x => x.concept === 'Wet')) throw new Error('Wet must be examples only');
+  if (items.filter(x => x.trial_category === 'rejection_attention').some(x =>
+      !Number.isInteger(x.expected_rating) || x.expected_rating < -3 || x.expected_rating > 3 ||
+      x.word !== `Click ${x.expected_rating > 0 ? '+' + x.expected_rating : x.expected_rating < 0 ? '−' + Math.abs(x.expected_rating) : '0'}`)) {
+    throw new Error('Invalid instructed attention-check target or display');
+  }
+  if (items.some(x => excludedConcepts.has(x.concept))) throw new Error('Practice concept leaked into main task');
+  if (!isGoodOrder(items.map(x => x.trial_category))) throw new Error('Constrained spacing violated');
+  const {positiveConcept, negativeConcept} = aestheticSelection;
+  if (!['Beautiful', 'Safe'].includes(positiveConcept) ||
+      !['Dangerous', 'Unpleasant'].includes(negativeConcept)) {
+    throw new Error('Invalid positive/negative aesthetic concept selection');
+  }
+  const aesWordsByConcept = Object.fromEntries([positiveConcept, negativeConcept].map(concept => [concept,
+    new Set(items.filter(x => x.concept === concept).map(x => x.word))]));
+  if (aesWordsByConcept[positiveConcept].size !== 11 ||
+      aesWordsByConcept[negativeConcept].size !== 11 ||
+      AESTHETIC_WORDS.some(w => !aesWordsByConcept[positiveConcept].has(w) ||
+                               !aesWordsByConcept[negativeConcept].has(w))) {
+    throw new Error('Missing selected aesthetic concept-word pairs');
+  }
+  for (const word of AESTHETIC_WORDS) {
+    const wordTrials = items.map((item, i) => ({item, i})).filter(x =>
+      x.item.trial_category === 'aesthetic_ambiguous' && x.item.word === word);
+    if (wordTrials.length !== 2 ||
+        Math.floor(wordTrials[0].i / CONFIG.blockSize) === Math.floor(wordTrials[1].i / CONFIG.blockSize)) {
+      throw new Error('Aesthetic word must appear once in each main block');
+    }
+  }
+  for (let blockIndex = 0; blockIndex < CONFIG.blockCount; blockIndex++) {
+    const block = items.slice(blockIndex * CONFIG.blockSize, (blockIndex + 1) * CONFIG.blockSize);
+    for (const [category, expected] of [
+      ['curvy', 25], ['clear', 8], ['rejection_attention', 2],
+      ['ambiguous', 4], ['aesthetic_ambiguous', 11]]) {
+      if (block.filter(x => x.trial_category === category).length !== expected) {
+        throw new Error(`Block ${blockIndex + 1} has wrong ${category} count`);
+      }
+    }
+    if (block.filter(x => x.trial_category === 'clear' && x.expected_direction === 1).length !== 4 ||
+        block.filter(x => x.trial_category === 'clear' && x.expected_direction === -1).length !== 4) {
+      throw new Error(`Block ${blockIndex + 1} has unbalanced clear directions`);
+    }
+    const rejectMiniBlocks = [];
+    for (let mini = 0; mini < 5; mini++) {
+      const chunk = block.slice(mini * CONFIG.miniBlockSize, (mini + 1) * CONFIG.miniBlockSize);
+      const clearCount = chunk.filter(x => x.trial_category === 'clear').length;
+      const rejectionCount = chunk.filter(x => x.trial_category === 'rejection_attention').length;
+      if (chunk.filter(x => x.trial_category === 'curvy').length !== 5 ||
+          clearCount + rejectionCount !== 2 || rejectionCount > 1 ||
+          chunk.filter(x => x.trial_category !== 'curvy' &&
+                            x.trial_category !== 'clear' &&
+                            x.trial_category !== 'rejection_attention').length !== 3) {
+        throw new Error(`Bad distribution in block ${blockIndex + 1}, mini ${mini + 1}`);
+      }
+      if (rejectionCount) rejectMiniBlocks.push(mini);
+      if (!rejectionCount && (chunk.filter(x => x.trial_category === 'clear' && x.expected_direction === 1).length !== 1 ||
+                              chunk.filter(x => x.trial_category === 'clear' && x.expected_direction === -1).length !== 1)) {
+        throw new Error('Ordinary clear-check mini-block must have one of each direction');
+      }
+    }
+    if (rejectMiniBlocks.length !== 2) throw new Error('Instructed attention checks not spread across mini-blocks');
+  }
+}
+
+function constructMainTrials() {
+  // Exclude all word pairs for every concept that appeared in practice.
+  const excludedConcepts = new Set(shownPracticeConcepts);
+  const eligibleConcepts = Object.keys(WORD_POOL).filter(c => !excludedConcepts.has(c));
+  const clearPool = allPoolItems('clear').filter(item => !excludedConcepts.has(item.concept));
+  const ambiguousPool = allPoolItems('ambiguous').filter(item => !excludedConcepts.has(item.concept));
+  if (clearPool.length < 16 || ambiguousPool.length < 8 || eligibleConcepts.length < 3) {
+    throw new Error('Not enough non-practice concepts for the main task');
+  }
+
+  const clearUsed = new Set(), ambiguousUsed = new Set();
+  const clearConceptCounts = {}, ambiguousConceptCounts = {};
+  const aestheticSelection = makeAestheticPools();
+  const aestheticPools = aestheticSelection.blocks;
+  const curvyPool = shuffle(CURVY_WORDS).map(word => ({
+    concept: 'Curvy', word, pair_id: `Curvy::${word}`,
+    trial_category: 'curvy', expected_direction: null
+  }));
+
+  // One random ten-trial mini-block per main block has 3 aesthetic rather than 2 aesthetic + 1 ordinary ambiguous.
+  const extraAestheticMini = [Math.floor(Math.random() * 5), Math.floor(Math.random() * 5)];
+  // Place two instructed rejection checks in two distinct random mini-blocks of each main block.
+  const rejectionMiniBlocks = [
+    new Set(sample([0, 1, 2, 3, 4], 2)),
+    new Set(sample([0, 1, 2, 3, 4], 2))
+  ];
+  // A positive clear check replaces the second ordinary check in one rejection mini-block and a negative clear check in the other.
+  const clearDirectionByRejectionMini = rejectionMiniBlocks.map(minis => {
+    const pair = shuffle([...minis]);
+    return new Map([[pair[0], 1], [pair[1], -1]]);
+  });
+
+  const items = [];
+  for (let blockIndex = 0; blockIndex < 2; blockIndex++) {
+    const aset = aestheticPools[blockIndex];
+    const extraConcept = aset.positive.length === 6 ? 'positive' : 'negative';
+    for (let mini = 0; mini < 5; mini++) {
+      const isRejectionMini = rejectionMiniBlocks[blockIndex].has(mini);
+      let chunkItems;
+      if (isRejectionMini) {
+        const direction = clearDirectionByRejectionMini[blockIndex].get(mini);
+        const ordinaryCheck = pickBalancedItem(
+          clearPool.filter(x => x.expected_direction === direction),
+          clearUsed, clearConceptCounts
+        );
+        chunkItems = [ordinaryCheck, makeRejectionAttentionItem(blockIndex, mini)];
+      } else {
+        const clearPos = pickBalancedItem(clearPool.filter(x => x.expected_direction === 1),
+          clearUsed, clearConceptCounts);
+        const clearNeg = pickBalancedItem(clearPool.filter(x => x.expected_direction === -1),
+          clearUsed, clearConceptCounts, [clearPos.concept]);
+        chunkItems = [clearPos, clearNeg];
+      }
+      const ordinaryConcepts = chunkItems.filter(item => item.trial_category === 'clear')
+        .map(item => item.concept);
+      const isExtra = mini === extraAestheticMini[blockIndex];
+      if (!isExtra) {
+        chunkItems.push(pickBalancedItem(ambiguousPool, ambiguousUsed,
+          ambiguousConceptCounts, ordinaryConcepts));
+      }
+      // Each mini-block receives one trial for each selected aesthetic concept
+      chunkItems.push(aset.positive.pop(), aset.negative.pop());
+      if (isExtra) chunkItems.push(aset[extraConcept].pop());
+      chunkItems.push(...curvyPool.splice(0, 5));
+      if (chunkItems.some(x => !x)) throw new Error('Missing item during assignment');
+      const pattern = randomMiniBlock(chunkItems.map(x => x.trial_category),
+        items.slice(-2).map(x => x.trial_category));
+      const queue = Object.fromEntries([
+        'curvy', 'clear', 'rejection_attention', 'ambiguous', 'aesthetic_ambiguous'
+      ].map(type => [type, shuffle(chunkItems.filter(item => item.trial_category === type))]));
+      items.push(...pattern.map(type => queue[type].pop()));
+    }
+  }
+  validateMainItems(items, excludedConcepts, aestheticSelection);
+  mainSequenceInfo = {
+    extraAestheticMini: extraAestheticMini.map(x => x + 1),
+    rejectionMiniBlocks: rejectionMiniBlocks.map(minis => [...minis].map(x => x + 1).sort()),
+    aestheticPositiveConcept: aestheticSelection.positiveConcept,
+    aestheticNegativeConcept: aestheticSelection.negativeConcept,
+    practiceConceptsExcluded: [...excludedConcepts]
+  };
+
+  const steps = [];
+  items.forEach((item, i) => {
+    if (i === CONFIG.blockSize) {
+      steps.push({
+        type: jsPsychHtmlButtonResponse,
+        stimulus: () => `
+          <h2>Block 1 complete</h2>
+          <p class="section-explanation">You have completed the first 50 trials. You can take a short break before continuing.</p>
+          <p class="section-explanation">You have failed <strong>${rejectionAttentionFailures}</strong> instructed attention check${rejectionAttentionFailures === 1 ? '' : 's'} so far.</p>
+          <h2>Instructions reminder</h2>
+          <p class="section-explanation">For each <strong>concept</strong> and <strong>word</strong>, decide how the word contributes to your impression of that concept.</p>
+          <p class="section-explanation">Choose <strong>+1 to +3</strong> for more of the property, <strong>−1 to −3</strong> for less of the property, or <strong>0</strong> for no effect. The further from 0, the stronger the contribution.</p>
+          <p class="section-explanation">For the word–concept association trials, there are no right or wrong answers. Respond based on your own impressions.</p>
+          <p class="note">When you're ready, continue to Block 2 of 2 (50 more trials).</p>`,
+        choices: ['Continue'],
+        data: { trial_kind: 'main_block_break' },
+        on_finish: data => { data.rejection_attention_failures_so_far = rejectionAttentionFailures; }
+      });
+    }
+    steps.push(ratingTrial(item, i + 1, CONFIG.mainCurvyCount + CONFIG.mainClearCount +
+      CONFIG.mainRejectionCount + CONFIG.mainAmbiguousCount + CONFIG.mainAestheticCount, 'main'));
+    steps.push(fastResponseWarningStep());
+  });
+
+  // Show the total instructed-check failures immediately after Block 2
+  steps.push({
+    type: jsPsychHtmlButtonResponse,
+    stimulus: () => `
+      <h2>Block 2 complete</h2>
+      <p class="section-explanation">You have completed all 100 rating trials.</p>
+      <p class="section-explanation">You failed <strong>${rejectionAttentionFailures}</strong> instructed attention check${rejectionAttentionFailures === 1 ? '' : 's'} in total.</p>
+      <p class="note">Select Continue to proceed.</p>`,
+    choices: ['Continue'],
+    data: { trial_kind: 'main_task_results' },
+    on_finish: data => {
+      data.rejection_attention_failures_total = rejectionAttentionFailures;
+    }
+  });
+
+  steps.push({
+    timeline: [{
+      type: jsPsychHtmlButtonResponse,
+      stimulus: `
+        <p class="section-explanation">Since you missed <strong>more than 2</strong> of the attention checks, you did not meet the attention-check requirement described before the main task.</p>
+        <p class="section-explanation">If you would prefer to avoid a rejection, you can leave the experiment now and return the study through the platform where you joined it, rather than submitting it.</p>`,
+      choices: ['Continue'],
+      data: { trial_kind: 'attention_check_threshold_notice' },
+      on_finish: data => { data.rejection_attention_failures_total = rejectionAttentionFailures; }
+    }],
+    conditional_function: () => rejectionAttentionFailures > 2
+  });
+  return steps;
+}
+
+// 5. SURVEY FLOW
+timeline.push({
+  type: jsPsychHtmlButtonResponse,
+  stimulus: `<p class="welcome-description">We are interested in how people understand different concepts and the words associated with them.</p>
+    <p class="note">Please complete the survey in one sitting.</p>`,
+  choices: ['Begin survey'],
+  data: { trial_kind: 'welcome' }
+});
+
+timeline.push(instructionPage(`
+  <h2>Instructions</h2>
+  <p class="section-explanation">On each trial, you will see a <strong>concept</strong> and a <strong>word</strong>.</p>
+  <p class="section-explanation">Think about how that word influences your mental image or understanding of the concept. Does the word make you think of something as having more of that property, less of it, or does it make no difference?</p>
+  <p class="section-explanation">Use <strong>positive numbers (+1 to +3)</strong> if the word contributes to your impression of something having <strong>more</strong> of the property, <strong>negative numbers (−1 to −3)</strong> if it contributes to your impression of something having <strong>less</strong> of the property, and <strong>0</strong> if the word has <strong>no effect</strong>.</p>
+  <p class="section-explanation">The further your response is from 0, the stronger you consider the contribution to be.</p>
+  <p class="section-explanation">We will show you a few examples before you begin the practice trials.</p>
+`));
+
+timeline.push(instructionPage(`
+  <h2>Examples</h2>
+  <div class="example-context">For the concept <strong>WET</strong>:</div>
+  <div class="example-list">
+    <div class="example-header" aria-label="Example columns">
+      <span>Word</span><span>Rating</span><span>Explanation</span>
+    </div>
+    <div class="example-row">
+      <span class="example-word">Rain</span>
+      <span class="example-direction">Positive (+1 to +3)</span>
+      <span class="example-description">Would suggest something being <strong>more wet</strong>.</span>
+    </div>
+    <div class="example-row">
+      <span class="example-word">Desert</span>
+      <span class="example-direction">Negative (−1 to −3)</span>
+      <span class="example-description">Would suggest something being <strong>less wet</strong>.</span>
+    </div>
+    <div class="example-row">
+      <span class="example-word">Alphabetical</span>
+      <span class="example-direction">Zero (0)</span>
+      <span class="example-description">Wouldn't change your impression of whether something is wet.</span>
+    </div>
+  </div>
+  <p class="example-note">These are examples only. You will make your own ratings in the practice and main tasks.</p>
+`, 'instruction_examples'));
+
+// Preselect up to 5 different practice concepts. Only concepts actually presented during practice exclude from the main task.
+const practiceConcepts = sample(Object.keys(WORD_POOL), CONFIG.maxPracticeConcepts);
+function choosePracticeItems(concept) {
+  return shuffle(allPoolItems('clear').filter(item => item.concept === concept)).slice(0, 5);
+}
+
+function makePracticeBlock(items, blockNumber) {
+  const out = [];
+  out.push(instructionPage(`
+    <h2>${blockNumber === 1 ? 'Practice' : 'Additional practice'}</h2>
+    <p class="general-instructions">You will now complete five practice trials. All five use the same concept.</p>
+    <p class="general-instructions">After each response, you will receive feedback explaining the expected direction.</p>
+    ${blockNumber > 1 ? '<p class="note">Remember: positive means more, negative means less, and 0 means no effect.</p>' : ''}
+  `, `practice_${blockNumber}_introduction`));
+  items.forEach((item, index) => {
+    out.push(ratingTrial(item, index + 1, 5, 'practice', blockNumber));
+    out.push(feedbackTrial(item, blockNumber, index === items.length - 1));
+  });
+  return out;
+}
+
+// The first practice block is mandatory. A new concept is used only if the prior block had at least one incorrect rating. 
+// 5 concepts at most.
+for (let blockNumber = 1; blockNumber <= CONFIG.maxPracticeConcepts; blockNumber++) {
+  const blockTrials = makePracticeBlock(choosePracticeItems(practiceConcepts[blockNumber - 1]), blockNumber);
+  if (blockNumber === 1) {
+    timeline.push(...blockTrials);
+  } else {
+    timeline.push({
+      timeline: blockTrials,
+      conditional_function: () =>
+        completedPracticeBlocks.has(blockNumber - 1) && practiceErrorsByBlock[blockNumber - 2] > 0
+    });
+  }
+}
+
+const mainIntroduction = instructionPage(`
+  <h2>Main task</h2>
+  <p class="section-explanation">The main task follows the same rating procedure as the practice trials. Some word–concept relationships will be clear, like those you saw in practice, while others may be more ambiguous or vague.</p>
+  <p class="section-explanation">Follow your own subjective interpretation. There are no right or wrong answers for the word–concept associations, and you will not receive correctness feedback. Use the −3 to +3 scale, choosing 0 when a word makes no difference to your impression of the concept.</p>
+  <p class="section-explanation">There are <strong>two blocks with 50 questions in each</strong>. You can take a short break after completing the first block.</p>
+`, 'main_introduction');
+timeline.push(mainIntroduction);
+const attentionIntroduction = instructionPage(`
+  <h2>Attention checks</h2>
+  <p class="section-explanation">During the main task, you may see trials with <strong>Attention Check</strong> in the blue box. Instead of an ordinary word, these trials will tell you exactly which rating to click.</p>
+  <p class="section-explanation">When you see one of these trials, simply select the exact rating you are instructed to click.</p>
+  <p class="section-explanation"><strong>If you fail more than 2 attention checks, your submission will be rejected.</strong></p>
+`, 'rejection_attention_instructions');
+timeline.push(attentionIntroduction);
+const mainInsertIndex = timeline.length; 
+attentionIntroduction.on_finish = () => {
+  timeline.splice(mainInsertIndex, 0, ...constructMainTrials());
+  jsPsych.data.addProperties({
+    practice1_concept: practiceConcepts[0],
+    practice2_concept: completedPracticeBlocks.has(2) ? practiceConcepts[1] : '',
+    practice1_errors: practiceErrorsByBlock[0],
+    practice2_errors: completedPracticeBlocks.has(2) ? practiceErrorsByBlock[1] : '',
+    practice2_shown: completedPracticeBlocks.has(2),
+    practice_blocks_completed: completedPracticeBlocks.size,
+    practice_concepts_used: practiceConcepts.slice(0, completedPracticeBlocks.size).join('|'),
+    practice_errors_by_block: practiceErrorsByBlock.slice(0, completedPracticeBlocks.size).join('|'),
+    main_extra_aesthetic_mini_blocks: mainSequenceInfo.extraAestheticMini.join('|'),
+    main_rejection_mini_blocks: mainSequenceInfo.rejectionMiniBlocks.map(x => x.join(',')).join('|'),
+    aesthetic_positive_concept: mainSequenceInfo.aestheticPositiveConcept,
+    aesthetic_negative_concept: mainSequenceInfo.aestheticNegativeConcept,
+    main_excluded_practice_concepts: mainSequenceInfo.practiceConceptsExcluded.join('|')
+  });
+};
+
+timeline.push(instructionPage(
+  '<p class="general-instructions">Please answer the following questions in your own words. Short answers are fine.</p>'
+));
+textQuestion('curvy_definition', 'In your own words, what does it mean for a shape or line to be “curvy”?');
+
+timeline.push({
+  type: jsPsychSurveyText,
+  preamble: '<p class="large-survey-prompt">What are the first three words that come to mind when you think of a very curvy shape? <span class="required-mark" aria-label="required">*</span></p>',
+  questions: [
+    { prompt: '', name: 'word_1', required: true, rows: 1, columns: 40 },
+    { prompt: '', name: 'word_2', required: true, rows: 1, columns: 40 },
+    { prompt: '', name: 'word_3', required: true, rows: 1, columns: 40 }
+  ],
+  button_label: 'Next',
+  data: { trial_kind: 'three_words', question_id: 'three_words' },
+  on_finish: data => {
+    data.word_1 = data.response.word_1;
+    data.word_2 = data.response.word_2;
+    data.word_3 = data.response.word_3;
+  }
+});
+textQuestion('curvy_object', 'What object first comes to mind when you think of something curvy?', true, 2);
+textQuestion('additional_comments', 'Is there anything else about what makes something look curvy that you would like to add?', false, 4);
+
+timeline.push(instructionPage(
+  `<p class="general-instructions">We'd like to know about your experience and familiarity with the concept of curviness.</p>`
+));
+multipleChoice('art_experience', 'How would you describe your experience with visual arts (e.g., drawing, painting, design, digital art, architecture)?', [
+  'Yes, formal training', 'Yes, informal or self-taught experience',
+  'Limited, occasional experience', 'No experience'
+]);
+// Familiarity MCQ + conditional open-ended response on a single page
+function combinedFamiliarityTrial(isPreview = false) {
+  const options = [
+    'Not at all familiar', 'Slightly familiar', 'Moderately familiar',
+    'Very familiar', 'Extremely familiar'
+  ];
+  const radios = options.map((option, i) => `
+    <label class="familiarity-option" for="familiarity_${i}">
+      <input type="radio" name="familiarity_choice" id="familiarity_${i}" value="${escapeHtml(option)}">
+      <span>${escapeHtml(option)}</span>
+    </label>`).join('');
+  return {
+    type: jsPsychHtmlButtonResponse,
+    stimulus: `
+      <div class="familiarity-wrap">
+        <div class="familiarity-question" id="familiarity-question">
+          How familiar are you with the concept of curvature or curviness
+          (e.g., in mathematics, art, design, or geometry)?<span class="required-mark" aria-label="required">*</span>
+        </div>
+        <fieldset class="familiarity-options" aria-labelledby="familiarity-question">
+          ${radios}
+        </fieldset>
+        <div class="familiarity-followup" id="familiarity-followup" hidden>
+          <label for="familiarity-detail">
+            Briefly describe where or how you have encountered the concept of curvature or curviness.<span class="required-mark" aria-label="required">*</span>
+          </label>
+          <textarea id="familiarity-detail" rows="4" placeholder="Your answer"></textarea>
+        </div>
+        <div class="actions"><button type="button" class="jspsych-btn" id="familiarity-next" disabled>Next</button></div>
+      </div>`,
+    choices: [], response_ends_trial: false,
+    data: {
+      trial_kind: isPreview ? 'familiarity_preview' : 'familiarity_combined',
+      question_id: isPreview ? 'curvature_familiarity_preview' : 'curvature_familiarity'
+    },
+    on_load: () => {
+      document.body.classList.add('familiarity-compact');
+      const next = document.getElementById('familiarity-next');
+      const followup = document.getElementById('familiarity-followup');
+      const detail = document.getElementById('familiarity-detail');
+      const radioInputs = [...document.querySelectorAll('input[name="familiarity_choice"]')];
+      function chosenChoice() { return radioInputs.find(input => input.checked); }
+      function update() {
+        const chosen = chosenChoice();
+        const needsDetail = Boolean(chosen && chosen.value !== 'Not at all familiar');
+        followup.hidden = !needsDetail;
+        detail.required = needsDetail;
+        if (!needsDetail) detail.value = '';
+        next.disabled = !chosen || (needsDetail && !detail.value.trim());
+      }
+      radioInputs.forEach(input => input.addEventListener('change', update));
+      detail.addEventListener('input', update);
+
+      if (isPreview) {
+        radioInputs[1].checked = true;
+      }
+      next.addEventListener('click', () => {
+        const chosen = chosenChoice();
+        if (!chosen) return;
+        const needsDetail = chosen.value !== 'Not at all familiar';
+        const explanation = needsDetail ? detail.value.trim() : '';
+        if (needsDetail && !explanation) { detail.focus(); return; }
+        jsPsych.finishTrial({
+          response: {
+            curvature_familiarity: chosen.value,
+            familiarity_context: explanation
+          }
+        });
+      });
+      update();
+    },
+    on_finish: data => {
+      document.body.classList.remove('familiarity-compact');
+      if (isPreview) {
+        data.preview_curvature_familiarity = data.response.curvature_familiarity;
+        data.preview_familiarity_context = data.response.familiarity_context;
+        data.answer = data.preview_curvature_familiarity;
+      } else {
+        data.curvature_familiarity = data.response.curvature_familiarity;
+        data.familiarity_context = data.response.familiarity_context;
+        data.answer = data.curvature_familiarity;
+      }
+    }
+  };
+}
+timeline.push(combinedFamiliarityTrial());
+
+// all demographics placed at the end
+timeline.push(instructionPage(`
+  <p class="general-instructions">Finally, we'd like to ask a few questions about your background.</p>
+`, 'demographic_introduction'));
+textQuestion('age', '<span class="large-survey-prompt">What is your age (in years)?</span>', true, 1);
+multipleChoice('gender', 'What is your gender?', [
+  'Woman', 'Man', 'Non-binary', 'Another identity', 'Prefer not to say'
+]);
+textQuestion('first_languages',
+  'Which language(s) did you first learn as a child? You may list more than one language if you learned them at approximately the same time.', true, 2);
+textQuestion('current_languages',
+  'Which language(s) do you currently use regularly (e.g., at home, school, work, or with friends)?', true, 2);
+multipleChoice('english_proficiency', 'How would you describe your level of proficiency in English?', [
+  'Native or bilingual', 'Fluent or advanced', 'Intermediate', 'Beginner or basic'
+]);
+// Country residence history: addable rows for country and years lived there.
+// At least one complete row is required; additional rows may be added or removed.
+function countriesLivedTrial() {
+  return {
+    type: jsPsychHtmlButtonResponse,
+    stimulus: `
+      <div class="countries-wrap">
+        <p class="large-survey-prompt">Which countries have you lived in, and for how many years in each?<span class="required-mark" aria-label="required">*</span></p>
+        <div class="countries-columns"><span>Country</span><span>Number of years</span><span></span></div>
+        <div id="country-rows"></div>
+        <button type="button" class="jspsych-btn countries-add" id="add-country">+ Add another country</button>
+        <p class="note" id="country-error" role="alert" hidden>Please enter at least one country and its number of years. For additional rows, enter both values or leave the row blank.</p>
+        <div class="actions"><button type="button" class="jspsych-btn" id="countries-next">Next</button></div>
+      </div>`,
+    choices: [], response_ends_trial: false,
+    data: { trial_kind: 'countries_lived', question_id: 'countries_lived' },
+    on_load: () => {
+      const rows = document.getElementById('country-rows');
+      const error = document.getElementById('country-error');
+      let rowIndex = 0;
+      function addRow() {
+        const id = ++rowIndex;
+        const row = document.createElement('div');
+        row.className = 'country-row';
+        row.innerHTML = `
+          <input type="text" class="country-name" aria-label="Country ${id}" placeholder="Country" maxlength="100">
+          <input type="number" class="country-years" aria-label="Years lived in country ${id}" placeholder="Years" min="0" step="any" inputmode="decimal">
+          <button type="button" class="country-remove" aria-label="Remove country row ${id}" title="Remove row">×</button>`;
+        row.querySelector('.country-remove').addEventListener('click', () => {
+          row.remove();
+          if (!rows.children.length) addRow();
+          error.hidden = true;
+          updateRemoveButtons();
+        });
+        row.querySelectorAll('input').forEach(input => input.addEventListener('input', () => {
+          error.hidden = true;
+        }));
+        rows.appendChild(row);
+        updateRemoveButtons();
+      }
+      function updateRemoveButtons() {
+        rows.querySelectorAll('.country-remove').forEach(button => {
+          button.hidden = rows.children.length <= 1;
+        });
+      }
+      document.getElementById('add-country').addEventListener('click', addRow);
+      document.getElementById('countries-next').addEventListener('click', () => {
+        const entries = [];
+        for (const row of rows.querySelectorAll('.country-row')) {
+          const country = row.querySelector('.country-name').value.trim();
+          const yearsInput = row.querySelector('.country-years');
+          const yearsText = yearsInput.value.trim();
+          if (!country && !yearsText) continue;
+          if (!country || !yearsText || !yearsInput.checkValidity() ||
+              !Number.isFinite(Number(yearsText)) || Number(yearsText) < 0) {
+            error.hidden = false;
+            (!country ? row.querySelector('.country-name') : yearsInput).focus();
+            return;
+          }
+          entries.push({ country, years: Number(yearsText) });
+        }
+        if (entries.length === 0) {
+          error.hidden = false;
+          rows.querySelector('.country-name').focus();
+          return;
+        }
+        const json = JSON.stringify(entries);
+        jsPsych.finishTrial({
+          response: json,
+          countries_lived_json: json,
+          countries_lived_count: entries.length,
+          countries_lived_readable: entries.map(x => `${x.country} (${x.years} years)`).join(' | ')
+        });
+      });
+      addRow();
+    }
+  };
+}
+timeline.push(countriesLivedTrial());
+
+textQuestion('ethnic_cultural_background',
+  'Which ethnic or cultural background(s) do you identify with most?', true, 2);
+
+timeline.push({
+  type: jsPsychHtmlButtonResponse,
+  stimulus: '<h2>Thank you for participating!</h2><p class="note">Select Finish to complete the survey and save the data file to this browser.</p>',
+  choices: ['Finish'],
+  data: { trial_kind: 'completion' }
+});
+
+jsPsych.run(timeline);
+</script>
+</html>
