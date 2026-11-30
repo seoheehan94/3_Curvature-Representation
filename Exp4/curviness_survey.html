@@ -181,7 +181,7 @@ const CONFIG = {
   miniBlockSize: 10,             
   filename: 'curviness_survey_data.csv',
   fastRtThresholdMs: 1500,      
-  maxFastWarnings: 8,            
+  maxFastWarnings: Infinity,           
   maxPracticeConcepts: 5
 };
 
@@ -792,10 +792,137 @@ function constructMainTrials() {
 }
 
 // 5. SURVEY FLOW
+// welcome page
+const welcome = {
+  type: jsPsychHtmlButtonResponse,
+  choices: ['Continue'],
+  stimulus: `
+    <div style="width:700px; max-width:100%; margin:0 auto;">
+      <p><strong>Welcome!</strong></p>
+      <p>Press the button to begin.</p>
+      <p>The experiment will be described in the consent form on the following page. Once consent is given, the experiment will begin.</p>
+      <p><strong>Please do not close the tab/window until the experiment is complete.</strong></p>
+    </div>
+  `,
+  data: {task: 'welcome', trial_kind: 'welcome_page'}
+};
+timeline.push(welcome);
+
+// consent page
+const consent = {
+  type: jsPsychHtmlButtonResponse,
+
+  stimulus: `
+    <div id="consent" style="width:900px; max-width:100%; margin:0 auto;">
+
+      <p style="font-weight:bold;">
+        Letter of Information and Informed Consent
+        <br>
+      </p>
+
+      <p style="text-align:left;font-size:16px;">
+        We are delighted to invite you to participate in the online research study outlined below.
+        Your participation is entirely voluntary, and you can withdraw from the study at any time.
+      </p>
+
+      <p style="text-align:left;font-size:16px;">
+        Purpose of the experiment:
+        The purpose of the experiment is to learn more about how people process complex information.
+      </p>
+
+      <p style="text-align:left;font-size:16px;">
+        What you will be doing:
+        You will make judgments based on the stimuli or answer questions, as instructed to you on the computer screen.
+        To ensure valid and attentive participation, there will be simple check trials throughout the experiment.
+      </p>
+
+      <p style="text-align:left;font-size:16px;">
+        Time commitment & compensation:
+        This experiment takes approximately 12 minutes to complete.
+        You will receive £2.00 for your participation.
+      </p>
+
+      <p style="text-align:left;font-size:16px;">
+        Risk & Benefits:
+        There are no risks to you participating in this experiment. Your biggest benefit will be knowledge.
+        At the end of the experiment, we will explain all of the ideas that went into making this study and provide some
+        additional readings related to the study.
+        If you are interested, let us know and we will send you a copy of what we write about this experiment when we
+        are done.
+        Send us an email at
+        (<a href="mailto:bwlab.experiments@gmail.com">bwlab.experiments@gmail.com</a>) for more information.
+      </p>
+
+      <p style="text-align:left;font-size:16px;">
+        Confidentiality, Participation and Withdrawal:
+        No one will know that you participated in this experiment and the data that you produce from this experiment
+        will never have your name attached to it.
+        Everything that happens in this experiment will stay completely confidential.
+        Ultimately, we aim to present the results of this experiment at conferences and publish them in a journal,
+        magazine, or newspaper.
+        If we do, you will never be mentioned.
+        Should you decide to withdraw from the experiment, you may stop and return the study through Prolific.
+      </p>
+
+      <p style="text-align:left;font-size:16px;">
+        Contact:
+        If you have any questions about this experiment, you may email us at
+        <a href="mailto:bwlab.experiments@gmail.com">bwlab.experiments@gmail.com</a>.
+        If you have questions about your rights as a participant, you may contact the Office of Research Ethics at
+        <a href="mailto:ethics.review@utoronto.ca">ethics.review@utoronto.ca</a> or 416-946-3273.
+      </p>
+
+      <p>
+        To continue, click the checkbox below and hit "Continue".
+      </p>
+
+      <p>
+        <label for="consent_checkbox">
+          <input type="checkbox" id="consent_checkbox" />
+          I agree to take part in this study.
+        </label>
+      </p>
+
+      <button type="button" id="start" class="jspsych-btn" disabled>
+        Continue
+      </button>
+
+    </div>
+  `,
+
+  choices: [],
+  response_ends_trial: false,
+
+  data: {
+    task: 'consent',
+    trial_kind: 'consent'
+  },
+
+  on_load: () => {
+    const checkbox = document.getElementById('consent_checkbox');
+    const startButton = document.getElementById('start');
+
+    checkbox.addEventListener('change', () => {
+      startButton.disabled = !checkbox.checked;
+    });
+
+    startButton.addEventListener('click', () => {
+      if (checkbox.checked) {
+        jsPsych.finishTrial({
+          consent_given: true,
+          consent_timestamp: new Date().toISOString()
+        });
+      }
+    });
+  }
+};
+timeline.push(consent);
+
+
 timeline.push({
   type: jsPsychHtmlButtonResponse,
-  stimulus: `<p class="welcome-description">We are interested in how people understand different concepts and the words associated with them.</p>
-    <p class="note">Please complete the survey in one sitting.</p>`,
+  stimulus: `<p class="section-explanation">We are interested in how people understand different concepts and the words associated with them.</p>
+    <p class="section-explanation">Please complete the survey in one sitting.</p>`,
   choices: ['Begin survey'],
   data: { trial_kind: 'welcome' }
 });
@@ -874,17 +1001,29 @@ for (let blockNumber = 1; blockNumber <= CONFIG.maxPracticeConcepts; blockNumber
 const mainIntroduction = instructionPage(`
   <h2>Main task</h2>
   <p class="section-explanation">The main task follows the same rating procedure as the practice trials. Some word–concept relationships will be clear, like those you saw in practice, while others may be more ambiguous or vague.</p>
-  <p class="section-explanation">Follow your own subjective interpretation. There are no right or wrong answers for the word–concept associations, and you will not receive correctness feedback. Use the −3 to +3 scale, choosing 0 when a word makes no difference to your impression of the concept.</p>
+  <p class="section-explanation"> <strong>Follow your own subjective interpretation.</strong> There are <strong>no right or wrong answers</strong> for the word–concept associations, and you will not receive correctness feedback. Use the −3 to +3 scale, choosing 0 when a word makes no difference to your impression of the concept.</p>
   <p class="section-explanation">There are <strong>two blocks with 50 questions in each</strong>. You can take a short break after completing the first block.</p>
 `, 'main_introduction');
 timeline.push(mainIntroduction);
+
+
 const attentionIntroduction = instructionPage(`
   <h2>Attention checks</h2>
-  <p class="section-explanation">During the main task, you may see trials with <strong>Attention Check</strong> in the blue box. Instead of an ordinary word, these trials will tell you exactly which rating to click.</p>
-  <p class="section-explanation">When you see one of these trials, simply select the exact rating you are instructed to click.</p>
-  <p class="section-explanation"><strong>If you fail more than 2 attention checks, your submission will be rejected.</strong></p>
+  <p class="section-explanation">
+    To ensure valid and attentive participation, there will be simple check trials
+    throughout the experiment, telling you exactly which rating to click.
+  </p>
+  <p class="section-explanation">
+    If you <strong>fail more than 2 attention checks</strong>, OR if your data
+    shows evidence of deliberate low effort (e.g. pressing the same button
+    throughout the blocks), your submission might be rejected.
+    You are free to stop and return the study at any point - this will
+    prevent rejection or penalty on Prolific.
+  </p>
 `, 'rejection_attention_instructions');
+attentionIntroduction.choices = ['Start the experiment'];
 timeline.push(attentionIntroduction);
+
 const mainInsertIndex = timeline.length; 
 attentionIntroduction.on_finish = () => {
   timeline.splice(mainInsertIndex, 0, ...constructMainTrials());
