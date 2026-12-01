@@ -13,6 +13,9 @@
   <script src="https://unpkg.com/@jspsych/plugin-survey-multi-choice@2.1.0"></script>
   <link rel="stylesheet" href="https://unpkg.com/jspsych@8.2.2/css/jspsych.css">
 
+  <!-- Load Pavlovia plugin (served automatically on pavlovia.org) -->
+  <script type="text/javascript" src="lib/jspsych-7-pavlovia-2022.1.1.js"></script>
+
   <style>
     :root {
       --ink: #243147;
@@ -797,6 +800,21 @@
   let mainSequenceInfo = null;
   let fastWarningCount = 0;
   let rejectionAttentionFailures = 0;
+
+  var pavloviaInfo;
+
+  /* init connection with pavlovia.org */
+  if (typeof jsPsychPavlovia !== 'undefined') {
+    var pavlovia_init = {
+      type: jsPsychPavlovia,
+      command: "init",
+      setPavloviaInfo: function (info) {
+        console.log(info);
+        pavloviaInfo = info;
+      }
+    };
+    timeline.push(pavlovia_init);
+  }
 
   // 3. TRIAL PRESENTATION HELPERS
   function instructionPage(html, kind = 'instructions') {
@@ -1737,10 +1755,34 @@
 
   timeline.push({
     type: jsPsychHtmlButtonResponse,
-    stimulus: '<h2>Thank you for participating!</h2><p class="note">Select Finish to complete the survey and save the data file to this browser.</p>',
+    stimulus: '<h2>Thank you for participating!</h2><p class="note">Select Finish to complete the survey and submit your responses. Please do not close this window until redirected.</p>',
     choices: ['Finish'],
     data: { trial_kind: 'completion' }
   });
+
+  /* finish connection with pavlovia.org */
+  if (typeof jsPsychPavlovia !== 'undefined') {
+    let submissionHandled = false;
+    function handlePavloviaSubmitted() {
+      if (submissionHandled) return;
+      submissionHandled = true;
+      alert('data successfully submitted!');
+      window.location.href = "https://app.prolific.com/submissions/complete?cc=CFC1MJ9E";
+    }
+
+    var pavlovia_finish = {
+      type: jsPsychPavlovia,
+      command: "finish",
+      participantId: prolific_pid || 'PARTICIPANT',
+      dataFilter: function (data) {
+        return data;
+      },
+      completedCallback: handlePavloviaSubmitted,
+      on_finish: handlePavloviaSubmitted
+    };
+
+    timeline.push(pavlovia_finish);
+  }
 
   jsPsych.run(timeline);
 </script>
