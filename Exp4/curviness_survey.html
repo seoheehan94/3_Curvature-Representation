@@ -11,6 +11,7 @@
   <script src="https://unpkg.com/@jspsych/plugin-html-button-response@2.1.0"></script>
   <script src="https://unpkg.com/@jspsych/plugin-survey-text@2.1.0"></script>
   <script src="https://unpkg.com/@jspsych/plugin-survey-multi-choice@2.1.0"></script>
+  <script src="https://unpkg.com/@jspsych/plugin-sketchpad@2.1.0"></script>
   <link rel="stylesheet" href="https://unpkg.com/jspsych@8.2.2/css/jspsych.css">
 
   <!-- Load Pavlovia plugin (served automatically on pavlovia.org) -->
@@ -777,15 +778,75 @@
   const study_id = params.get('STUDY_ID') || '';
   const session_id = params.get('SESSION_ID') || '';
 
+  const IS_LOCAL =
+    window.location.protocol === 'file:' ||
+    ['localhost', '127.0.0.1', '[::1]'].includes(
+      window.location.hostname
+    );
+
 
   const jsPsych = initJsPsych({
     on_finish: () => {
-      // Safety timeout: redirect after 10 seconds even if Pavlovia is slow
+
+      // Local testing
+      if (IS_LOCAL) {
+
+        const allData = jsPsych.data.get();
+
+        const sketch = allData
+          .filter({ trial_kind: 'curvy_sketch' })
+          .last(1)
+          .values()[0];
+
+        const filename = `curviness_test_${Date.now()}`;
+
+        const display = jsPsych.getDisplayElement();
+
+        display.innerHTML = `
+          <h2>Local test complete</h2>
+
+          <button id="save-csv" class="jspsych-btn">
+            Download CSV
+          </button>
+
+          <button id="save-png" class="jspsych-btn">
+            Download PNG
+          </button>
+        `;
+
+        // Download the participant CSV
+        document.getElementById('save-csv')
+          .addEventListener('click', () => {
+            allData.localSave('csv', `${filename}.csv`);
+          });
+
+        // Download the drawing as a separate PNG
+        const pngButton = document.getElementById('save-png');
+
+        pngButton.disabled = !sketch?.png;
+
+        pngButton.addEventListener('click', () => {
+          const link = document.createElement('a');
+
+          link.href = sketch.png;
+          link.download = `${filename}_curvy_sketch.png`;
+
+          document.body.appendChild(link);
+          link.click();
+          link.remove();
+        });
+
+        return;
+      }
+
+      // Online experiment: existing Prolific redirect
       setTimeout(() => {
-        window.location = "https://app.prolific.com/submissions/complete?cc=CFC1MJ9E"
-      }, 10000); // 10 seconds
+        window.location =
+          "https://app.prolific.com/submissions/complete?cc=CFC1MJ9E";
+      }, 10000);
     }
   });
+
   jsPsych.data.addProperties({
     prolific_pid, study_id, session_id,
     experiment: 'curviness_survey', version: '3.5.1-asterisk-fix',
@@ -804,7 +865,7 @@
   var pavloviaInfo;
 
   /* init connection with pavlovia.org */
-  if (typeof jsPsychPavlovia !== 'undefined') {
+  if (!IS_LOCAL && typeof jsPsychPavlovia !== 'undefined') {
     var pavlovia_init = {
       type: jsPsychPavlovia,
       command: "init",
@@ -1542,9 +1603,83 @@
   ));
   textQuestion('curvy_definition', 'In your own words, what does it mean for a shape or line to be “curvy”?');
 
+  // Open-ended drawing question
+  timeline.push({
+    type: jsPsychSketchpad,
+
+    prompt: `
+      <p class="large-survey-prompt" style="font-weight: 400;">
+        <strong> Using your mouse or trackpad, draw the outline of a shape
+        that you think is curvy.<span class="required-mark" aria-label="required">*</span></strong>
+      </p>
+
+      <p class="section-explanation">
+        Make up your own shape rather than drawing a recognizable object.
+        Make sure the outline forms a closed shape, with no gaps.
+      </p>
+    `,
+
+    prompt_location: 'abovecanvas',
+
+    // Appearance of the drawing area
+    canvas_shape: 'rectangle',
+    canvas_width: 450,
+    canvas_height: 450,
+    canvas_border_width: 1,
+    canvas_border_color: '#a0a0a0',
+
+    background_color: '#ffffff',
+    stroke_color: '#000000',
+    stroke_width: 3,
+
+    // Drawing controls
+    show_clear_button: true,
+    clear_button_label: 'Clear',
+
+    show_undo_button: true,
+    undo_button_label: 'Undo',
+
+    show_redo_button: true,
+    redo_button_label: 'Redo',
+
+    show_finished_button: true,
+    finished_button_label: 'Next',
+
+    // Data saving
+    save_final_image: true,
+    save_strokes: false,
+
+    data: {
+      trial_kind: 'curvy_sketch',
+      question_id: 'curvy_sketch'
+    },
+
+    // Prevent submission of an empty drawing
+    on_load: () => {
+      const display = jsPsych.getDisplayElement();
+      const canvas = display.querySelector('canvas');
+
+      const nextButton = [...display.querySelectorAll('button')]
+        .find(button => button.textContent.trim() === 'Next');
+
+      if (!canvas || !nextButton) return;
+
+      const blankImage = canvas.toDataURL('image/png');
+
+      nextButton.addEventListener('click', event => {
+        if (canvas.toDataURL('image/png') === blankImage) {
+          event.preventDefault();
+          event.stopImmediatePropagation();
+
+          alert('Please draw a shape before continuing.');
+        }
+      }, true);
+    }
+  });
+
   timeline.push({
     type: jsPsychSurveyText,
-    preamble: '<p class="large-survey-prompt">What are the first three words that come to mind when you think of a very curvy shape? <span class="required-mark" aria-label="required">*</span></p>',
+    preamble: '<p class="large-survey-prompt">What are the first three words that come to mind when you think of a very curvy line or shape? <span class="required-mark" aria-label="required">*</span></p>',
     questions: [
       { prompt: '', name: 'word_1', required: true, rows: 1, columns: 40 },
       { prompt: '', name: 'word_2', required: true, rows: 1, columns: 40 },
@@ -1558,7 +1693,35 @@
       data.word_3 = data.response.word_3;
     }
   });
-  textQuestion('curvy_object', 'What object first comes to mind when you think of something curvy?', true, 2);
+  timeline.push({
+    type: jsPsychSurveyText,
+    questions: [
+      {
+        prompt: 'Name one inanimate (non-living) object you think is curvy.<span class="required-mark" aria-label="required">*</span>',
+        name: 'curvy_inanimate_object',
+        required: true,
+        rows: 2,
+        columns: 60
+      },
+      {
+        prompt: 'Name one animate (living) object you think is curvy.<span class="required-mark" aria-label="required">*</span>',
+        name: 'curvy_animate_object',
+        required: true,
+        rows: 2,
+        columns: 60
+      }
+    ],
+    button_label: 'Next',
+    data: {
+      trial_kind: 'curvy_objects',
+      question_id: 'curvy_objects'
+    },
+    on_finish: data => {
+      data.curvy_inanimate_object = data.response.curvy_inanimate_object;
+      data.curvy_animate_object = data.response.curvy_animate_object;
+    }
+  });
+  
   textQuestion('additional_comments', 'Is there anything else about what makes something look curvy that you would like to add?', false, 4);
 
   timeline.push(instructionPage(
@@ -1761,7 +1924,7 @@
   });
 
   /* finish connection with pavlovia.org */
-  if (typeof jsPsychPavlovia !== 'undefined') {
+  if (!IS_LOCAL && typeof jsPsychPavlovia !== 'undefined') {
     let submissionHandled = false;
     function handlePavloviaSubmitted() {
       if (submissionHandled) return;
@@ -1783,7 +1946,6 @@
 
     timeline.push(pavlovia_finish);
   }
-
   jsPsych.run(timeline);
 </script>
 
