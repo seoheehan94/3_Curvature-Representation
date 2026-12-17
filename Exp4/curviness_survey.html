@@ -1840,7 +1840,12 @@
       type: jsPsychHtmlButtonResponse,
       stimulus: `
       <div class="countries-wrap">
-        <p class="large-survey-prompt">Which countries have you lived in, and for how many years in each?<span class="required-mark" aria-label="required">*</span></p>
+        <p class="large-survey-prompt">
+          Which countries have you lived in, and for how many years in each?<span class="required-mark" aria-label="required">*</span>
+        </p>
+        <p style="font-weight: normal; font-size: 20px; text-align: center;">
+          Please list them from most recent to earliest, starting with your current country of residence.
+        </p>
         <div class="countries-columns"><span>Country</span><span>Number of years</span><span></span></div>
         <div id="country-rows"></div>
         <button type="button" class="jspsych-btn countries-add" id="add-country">+ Add another country</button>
