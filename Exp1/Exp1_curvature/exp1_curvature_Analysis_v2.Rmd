@@ -1108,6 +1108,8 @@ cluster_coords <- cluster_mds %>%
 
 # 4.3 2D projection plots of 4D MDS (with stimulus images)
 ```{r}
+library(magick)
+
 cluster_coords_4d <- cluster_coords %>%
   mutate(
     s_val = case_when(
@@ -1123,9 +1125,24 @@ cluster_coords_4d <- cluster_coords %>%
     img_path = file.path("../figures/stimuli", img_file)
   )
 
-plot_mds_projection_img <- function(df, d1, d2, title = "") {
+bold_img_fun <- function(im, radius = 6) {
+  info <- image_info(im)
+  alpha <- image_channel(im, "opacity") |>
+    image_morphology("Erode", paste0("Disk:", radius)) |>
+    image_negate()
+  solid <- image_blank(info$width[1], info$height[1], color = "black")
+  image_composite(solid, alpha, operator = "copyopacity") |>
+    image_resize("300x300")
+}
+
+plot_mds_projection_img <- function(df, d1, d2, title = "", radius = 6) {
   ggplot(df, aes(x = .data[[d1]], y = .data[[d2]])) +
-    geom_image(aes(image = img_path), size = 0.1) +
+    geom_image(
+      aes(image = img_path),
+      size = 0.1,
+      image_fun = function(x) bold_img_fun(x, radius = radius),
+      use_cache = FALSE
+    ) +
     theme_classic(base_size = 14) +
     labs(x = d1, y = d2, title = title)
 }
@@ -1139,7 +1156,7 @@ for (cl in clusters) {
     dfc, "D1", "D2",
     paste0("Cluster ", cl, " — Ordinal MDS 4D: D1 vs D2")
   ))
-  
+
   print(plot_mds_projection_img(
     dfc, "D2", "D3",
     paste0("Cluster ", cl, " — Ordinal MDS 4D: D2 vs D3")
@@ -1149,7 +1166,7 @@ for (cl in clusters) {
     dfc, "D1", "D3",
     paste0("Cluster ", cl, " — Ordinal MDS 4D: D1 vs D3")
   ))
-  
+
   print(plot_mds_projection_img(
     dfc, "D1", "D4",
     paste0("Cluster ", cl, " — Ordinal MDS 4D: D1 vs D4")
@@ -1159,7 +1176,7 @@ for (cl in clusters) {
     dfc, "D2", "D4",
     paste0("Cluster ", cl, " — Ordinal MDS 4D: D2 vs D4")
   ))
-  
+
   print(plot_mds_projection_img(
     dfc, "D3", "D4",
     paste0("Cluster ", cl, " — Ordinal MDS 4D: D3 vs D4")
